@@ -1,0 +1,39 @@
+name: ZA Xbox 360 - Teste gráfico Cube
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build-cube:
+    runs-on: ubuntu-latest
+    container: free60/toolchain:latest
+    steps:
+      - name: Baixar este repositório
+        uses: actions/checkout@v4
+
+      - name: Baixar o código-fonte do libxenon
+        run: git clone --depth 1 https://github.com/Free60Project/libxenon.git libxenon
+
+      - name: Compilar e instalar libxenon
+        working-directory: libxenon/toolchain
+        run: ./build-xenon-toolchain libxenon
+
+      - name: Configurar caminho do toolchain
+        run: echo "/usr/local/xenon/bin" >> "$GITHUB_PATH"
+
+      - name: Compilar exemplo gráfico Cube
+        working-directory: libxenon/devkitxenon/examples/xenon/graphics/cube
+        env:
+          DEVKITXENON: /usr/local/xenon
+        run: make
+
+      - name: Publicar executáveis gerados
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZA-Xbox360-Cube-ELF
+          path: |
+            libxenon/devkitxenon/examples/xenon/graphics/cube/cube.elf
+            libxenon/devkitxenon/examples/xenon/graphics/cube/cube.elf32
+          if-no-files-found: error
